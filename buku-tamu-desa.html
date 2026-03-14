@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Buku Tamu Desa</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#eef2f6}
+header{background:linear-gradient(90deg,#1aa37a,#2c7be5);color:white;padding:20px}
+header h1{margin:0;font-size:24px}
+header p{margin:5px 0 0}
+.container{max-width:1100px;margin:auto;padding:20px}
+.card{background:white;border-radius:10px;padding:20px;margin-bottom:20px;box-shadow:0 3px 10px rgba(0,0,0,0.1)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+input,select,textarea{width:100%;padding:10px;border-radius:6px;border:1px solid #ccc}
+textarea{resize:none}
+button{padding:10px 20px;border:none;border-radius:6px;cursor:pointer}
+.btn-save{background:#2c7be5;color:white}
+.btn-reset{background:#e55353;color:white}
+.btn-capture{background:#20c997;color:white;margin-top:10px}
+video,canvas,img{width:100%;border-radius:10px;margin-top:10px}
+.table-wrapper{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #ddd;padding:8px;text-align:left}
+th{background:#2c7be5;color:white}
+.badge{background:#20c997;color:white;padding:3px 8px;border-radius:4px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px}
+.stat{background:white;padding:15px;border-radius:10px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,0.08)}
+.stat h2{margin:0;color:#2c7be5}
+footer{text-align:center;font-size:13px;color:#666;margin-top:30px}
+</style>
+</head>
+<body>
+
+<header class="header-desa">
+    <div class="logo-area">
+            <h1>PEMERINTAH DESA SUKAMANAH</h1>
+            <p>KECAMATAN RANCAEKEK KABUPATEN BANDUNG</p>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat">
+<h2 id="totalTamu">0</h2>
+<p>Total Tamu</p>
+</div>
+<div class="stat">
+<h2 id="hariIni">0</h2>
+<p>Tamu Hari Ini</p>
+</div>
+<div class="stat">
+<h2 id="totalInstansi">0</h2>
+<p>Total Instansi</p>
+</div>
+</div>
+
+<div class="card">
+<h3>Registrasi Tamu</h3>
+<form id="guestForm">
+
+<div class="grid">
+
+<div>
+<label>Nama</label>
+<input type="text" id="nama" required>
+</div>
+
+<div>
+<label>Asal Instansi</label>
+<input type="text" id="instansi" required>
+</div>
+
+<div>
+<label>Jenis Kelamin</label>
+<select id="jk">
+<option value="Laki-laki">Laki-laki</option>
+<option value="Perempuan">Perempuan</option>
+</select>
+</div>
+
+<div>
+<label>No HP</label>
+<input type="text" id="hp">
+</div>
+
+<div>
+<label>Bertemu Dengan</label>
+<input type="text" id="bertemu">
+</div>
+
+<div>
+<label>Keperluan</label>
+<input type="text" id="keperluan">
+</div>
+
+</div>
+
+<label>Alamat</label>
+<textarea id="alamat"></textarea>
+
+<h4>Foto Tamu</h4>
+<video id="video" autoplay></video>
+<button type="button" class="btn-capture" onclick="capture()">Ambil Foto</button>
+<canvas id="canvas" style="display:none"></canvas>
+<img id="preview">
+
+<br><br>
+<button class="btn-save" type="submit">Simpan</button>
+<button class="btn-reset" type="reset">Batal</button>
+
+</form>
+</div>
+
+<div class="card">
+<h3>Data Buku Tamu</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Foto</th>
+<th>Nama</th>
+<th>Instansi</th>
+<th>HP</th>
+<th>Keperluan</th>
+<th>Tanggal</th>
+</tr>
+</thead>
+<tbody id="tableData"></tbody>
+</table>
+</div>
+</div>
+
+<footer>
+Sistem Buku Tamu Digital Desa
+</footer>
+
+</div>
+
+<script>
+const video=document.getElementById('video');
+const preview=document.getElementById('preview');
+let photoData="";
+
+navigator.mediaDevices.getUserMedia({video:true})
+.then(stream=>{video.srcObject=stream});
+
+function capture(){
+const canvas=document.getElementById('canvas');
+const context=canvas.getContext('2d');
+canvas.width=video.videoWidth;
+canvas.height=video.videoHeight;
+context.drawImage(video,0,0);
+photoData=canvas.toDataURL("image/png");
+preview.src=photoData;
+}
+
+function loadData(){
+const data=JSON.parse(localStorage.getItem("bukuTamu")||"[]");
+const table=document.getElementById("tableData");
+
+table.innerHTML="";
+
+let instansiSet=new Set();
+let today=new Date().toLocaleDateString();
+let todayCount=0;
+
+ data.forEach(d=>{
+if(d.tanggal==today) todayCount++;
+instansiSet.add(d.instansi);
+
+const row=`<tr>
+<td><img src="${d.foto}" width="60"></td>
+<td>${d.nama}</td>
+<td>${d.instansi}</td>
+<td>${d.hp}</td>
+<td>${d.keperluan}</td>
+<td>${d.tanggal}</td>
+</tr>`;
+
+table.innerHTML+=row;
+});
+
+ document.getElementById("totalTamu").innerText=data.length;
+ document.getElementById("hariIni").innerText=todayCount;
+ document.getElementById("totalInstansi").innerText=instansiSet.size;
+}
+
+loadData();
+
+document.getElementById("guestForm").addEventListener("submit",function(e){
+e.preventDefault();
+
+let data=JSON.parse(localStorage.getItem("bukuTamu")||"[]");
+
+const tamu={
+nama:document.getElementById("nama").value,
+instansi:document.getElementById("instansi").value,
+jk:document.getElementById("jk").value,
+hp:document.getElementById("hp").value,
+bertemu:document.getElementById("bertemu").value,
+keperluan:document.getElementById("keperluan").value,
+alamat:document.getElementById("alamat").value,
+foto:photoData,
+tanggal:new Date().toLocaleDateString()
+};
+
+data.push(tamu);
+localStorage.setItem("bukuTamu",JSON.stringify(data));
+
+this.reset();
+preview.src="";
+photoData="";
+
+loadData();
+});
+</script>
+
+</body>
+</html>
